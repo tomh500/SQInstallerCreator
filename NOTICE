@@ -1,0 +1,7 @@
+SQInstallerCreator 使用以下第三方组件，许可文本收录在 third_party 目录。
+
+NinaUI 1.0.1 (含 NinaModern)   MIT
+nlohmann/json 3.12.0          MIT
+Zstandard 1.6.0              BSD-3-Clause 选项
+
+此处只说明第三方组件许可，不指定用户项目的发布许可。

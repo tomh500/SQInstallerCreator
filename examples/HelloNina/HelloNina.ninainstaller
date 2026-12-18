@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "application": {
+    "id": "SQ.Examples.HelloNina",
+    "name": "HelloNina",
+    "version": "1.0.0",
+    "publisher": "SQ",
+    "architecture": "x64",
+    "entryPoint": "HelloNina.exe"
+  },
+  "package": {
+    "source": "../../out/Release/publish",
+    "output": "../../out/Release/dist/Setup.exe",
+    "compression": "zstd",
+    "compressionLevel": 9
+  },
+  "installation": { "scope": "currentUser", "allowCustomDirectory": true },
+  "shortcuts": { "desktop": false, "startMenu": true }
+}

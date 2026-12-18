@@ -1,0 +1,67 @@
+# SQInstallerCreator
+
+用 NinaUI 窗口选取 Windows 应用、设置安装选项，再生成自带图形界面和卸载器的单文件 `Setup.exe`。只为当前用户安装，无需管理员权限。
+
+用 Visual Studio 2026 打开 `SQInstallerCreator.sln`，选择 `Debug | x64` 或 `Release | x64`，将 **SQInstallerCreator** 设为启动项目，按 F5。这里使用原生 `.vcxproj` 和 C++23。`main.cpp` 保留了 Nina.cpp 的工程入口，`NINA_MODE=2` 把执行交给各项目的 `app`。
+
+**先看示例**。生成整个 `Release | x64` 解决方案，启动创建器，打开 [Advanced.ninainstaller](examples/HelloNina/Advanced.ninainstaller)，点 **生成安装包**，然后点 **打开安装器**。示例带有粉色 N 图标、许可声明和用户协议。关闭安装窗口即可结束预览。
+
+## 从窗口生成安装窗口
+
+1. 先准备应用的独立发布目录，里面放主程序、依赖 DLL、资源和子目录。不要直接打包桌面、下载目录或整个开发工作区。
+2. 在创建器点 **选择主程序** 或把 EXE 拖入窗口。它会使用 EXE 所在目录并填入一组可编辑的默认值。主程序在子目录时，把打包目录改成发布根目录。
+3. 核对应用名、版本、发布者和应用 ID。初始发布者使用文件名，ID 来自文件名摘要。给每个应用设置稳定、唯一的 ID，例如 `MyCompany.MyProduct`。
+4. 点 **打包文件** 查看扫描结果。在排除规则里填入 `*.pdb;*.ilk;缓存` 后点 **刷新**。多个规则用分号分隔。无路径的规则匹配每一级名称，包含目录的规则匹配相对路径。列表最多展示前 2000 项，文件总数和大小包含卸载器。
+5. 设置快捷方式、注册卸载信息和安装后启动。点 **高级选项**，填写默认安装子目录，勾选 **可改路径** 可让用户在安装时浏览其他位置。子目录留空时使用应用名。
+6. 点 **选择图片** 导入 PNG、JPG、JPEG 或 BMP，可在右侧预览。图片用于安装窗口中应用名左侧的图标，不修改 EXE 在资源管理器中的图标。点 **恢复默认** 移除图片。
+7. 在 **软件许可证** 和 **用户协议** 中输入、粘贴或导入 UTF-8 文本。两份内容可单独清空。安装时每份非空文档都要分别打开和勾选接受。Markdown 以纯文本显示。
+8. 点 **生成安装包**。完成后点 **打开安装器** 查看真实的独立安装窗口，点 **输出目录** 找到生成的 EXE。安装要在新窗口中另外确认。
+
+以上步骤无需手写项目文件。**保存项目** 会把图片和条款嵌入 `.ninainstaller`，应用本身仍从发布目录读取。项目文件可通过 **打开项目** 或拖入窗口载入。界面保存绝对路径，手写项目中的相对路径按项目文件所在目录解析。对外分享前请检查本地路径和文档内容。
+
+生成的安装窗口中，点 **浏览** 选择父目录，例如选择 `D:\Apps` 后，示例会显示 `D:\Apps\HelloNina Plus`。可在文本框中编辑最终路径。为避免覆盖文件，最终目录必须尚不存在。
+
+## 文件位置
+
+| 文件 | 用途 |
+| --- | --- |
+| `out\Release\SQInstallerCreator.exe` | 图形创建器 |
+| `out\Release\SQRuntime.exe`、`SQUninstaller.exe` | 创建器用的两个模板，放在创建器旁边 |
+| `out\Release\SQInstaller.exe` | 可选命令行工具 |
+| `out\Release\publish\HelloNina.exe` | 示例 Win32 应用 |
+| `out\Release\dist\Setup.exe` | 用示例项目生成的单文件安装器 |
+| `out\Release\dist\HelloNina-Plus-Setup.exe` | 用高级示例生成的安装器 |
+
+可复制 `SQInstallerCreator.exe` 和两个模板作为自用工具。对最终用户只需分发生成的单个安装 EXE，应用自身的依赖需要预先放进发布目录。
+
+## 构建与测试
+
+本机使用 VS 2026 的 MSVC x64、Windows SDK、`VCPKG_ROOT` 下的 `x64-windows-static`。缺少依赖时可用以下命令。第二条使用同级 [NinaUI](https://github.com/tomh500/NinaUI) 仓库的本地 overlay。
+
+```powershell
+vcpkg install --classic zstd:x64-windows-static nlohmann-json:x64-windows-static
+vcpkg install --classic --editable --overlay-ports=..\NinaUI\ports "ninaui[modern]:x64-windows-static"
+```
+
+在 VS 开发者 PowerShell 中可执行下列命令。示例项目默认取 Release 版本。
+
+```powershell
+msbuild SQInstallerCreator.sln /m /p:Configuration=Release /p:Platform=x64
+.\out\Release\SQInstaller.exe validate .\examples\HelloNina\HelloNina.ninainstaller
+.\out\Release\SQInstaller.exe build .\examples\HelloNina\HelloNina.ninainstaller
+.\out\Release\SQInstaller.exe build .\examples\HelloNina\Advanced.ninainstaller
+.\out\Release\SQInstaller.exe inspect .\out\Release\dist\Setup.exe
+pwsh -NoProfile -File .\tests\Integration.ps1 -Configuration Release
+```
+
+自动测试先运行 `SQTests.exe` 检查项目读写、图标和长协议控件，再使用随机测试 ID、快捷方式和 HKCU 注册记录验证安装与卸载。使用 PowerShell 7.4 或更新版本。带条款的包仅在审核并接受条款后使用 `--silent --accept-terms`，缺少确认参数会返回 2。
+
+## 当前范围
+
+第一版针对本地固定磁盘上的全新 x64 安装，目标目录必须尚不存在。默认安装到当前用户的 `LocalAppData\Programs\应用名`。同名目录或同 ID 的已有卸载记录会阻止安装。卸载会保留新增及已修改的文件，下次安装应选择新的独立目录。
+
+目前不支持覆盖升级、跨进程崩溃恢复、所有用户安装、数字签名、ARM64 或依赖自动下载。最近项目和自动恢复尚未实现。更多实现细节见 [开发说明](docs/开发说明.md)。
+
+## 开源许可
+
+项目使用 [MIT 许可证](LICENSE)。第三方依赖及许可文件见 [NOTICE](NOTICE) 和 [third_party](third_party)。发布安装器时，请保留相应版权及许可声明。打包的应用可独立配置自己的许可证与用户协议。

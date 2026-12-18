@@ -1,0 +1,18 @@
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup Label="Globals"><ProjectGuid>{DF008983-813F-418A-8049-3B5DD0D9EF02}</ProjectGuid></PropertyGroup>
+  <Import Project="SQ.props" />
+  <ItemGroup>
+    <ClInclude Include="..\include\SQ\Installer.h" />
+    <ClInclude Include="..\include\SQ\Internal.h" />
+    <ClInclude Include="..\include\SQ\UI.h" />
+    <ClCompile Include="..\src\core\Windows.cpp" />
+    <ClCompile Include="..\src\core\Icon.cpp" />
+    <ClCompile Include="..\src\core\Project.cpp" />
+    <ClCompile Include="..\src\core\Package.cpp" />
+    <ClCompile Include="..\src\builder\Builder.cpp" />
+    <ClCompile Include="..\src\runtime\Install.cpp" />
+    <ClCompile Include="..\src\runtime\Shell.cpp" />
+    <ClCompile Include="..\src\uninstaller\Remove.cpp" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

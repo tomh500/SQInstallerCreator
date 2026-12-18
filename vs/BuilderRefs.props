@@ -1,0 +1,13 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <ProjectReference Include="SQCore.vcxproj"><Project>{DF008983-813F-418A-8049-3B5DD0D9EF02}</Project></ProjectReference>
+    <ProjectReference Include="SQRuntime.vcxproj">
+      <Project>{DF008983-813F-418A-8049-3B5DD0D9EF03}</Project>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
+    <ProjectReference Include="SQUninstaller.vcxproj">
+      <Project>{DF008983-813F-418A-8049-3B5DD0D9EF04}</Project>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
+  </ItemGroup>
+</Project>

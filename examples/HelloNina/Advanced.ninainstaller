@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "application": {
+    "id": "SQ.Examples.HelloNina.Advanced",
+    "name": "HelloNina Plus",
+    "version": "1.0.0",
+    "publisher": "SQ",
+    "architecture": "x64",
+    "entryPoint": "HelloNina.exe"
+  },
+  "package": {
+    "source": "../../out/Release/publish",
+    "output": "../../out/Release/dist/HelloNina-Plus-Setup.exe",
+    "compression": "zstd",
+    "compressionLevel": 9,
+    "exclude": ["*.pdb", "*.ilk"]
+  },
+  "installation": {
+    "scope": "currentUser",
+    "directory": "%LOCALAPPDATA%\\Programs\\HelloNina Plus",
+    "allowCustomDirectory": true,
+    "registerApplication": true,
+    "launchAfterInstall": false
+  },
+  "shortcuts": { "desktop": false, "startMenu": true },
+  "branding": {
+    "iconData": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAABdSURBVDhPpdPRCQAgCARQZ2umNmvAIkioQ8nTA3+6fF8lcjJan8zoXmr5QfCQnQe4gxfvPgTgxRSwY/UUsIP9F7Aw7L+AhWjCgIdQgIXQACIpwOvrT7nyH0o/UvcWhGqwPwybbToAAAAASUVORK5CYII="
+  },
+  "legal": {
+    "licenseText": "HelloNina Plus · 许可声明演示\n\n此处用于演示多行许可文本。HelloNina 源码使用 SQInstallerCreator 仓库中的 MIT 许可证。\n\n发布自己的应用前，请在高级选项中换成适用于该应用的完整许可文本。",
+    "agreementText": "HelloNina Plus · 用户协议演示\n\n该示例在当前用户目录部署 HelloNina，按你的选择创建快捷方式，并注册卸载信息。\n\n这是界面测试文本，不对示例软件附加额外使用条件。"
+  }
+}

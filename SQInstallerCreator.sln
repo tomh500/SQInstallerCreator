@@ -1,0 +1,54 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 18
+VisualStudioVersion = 18.0.0.0
+MinimumVisualStudioVersion = 17.0.0.0
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "SQInstallerCreator", "vs\SQInstallerCreator.vcxproj", "{DF008983-813F-418A-8049-3B5DD0D9EF01}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "SQCore", "vs\SQCore.vcxproj", "{DF008983-813F-418A-8049-3B5DD0D9EF02}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "SQRuntime", "vs\SQRuntime.vcxproj", "{DF008983-813F-418A-8049-3B5DD0D9EF03}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "SQUninstaller", "vs\SQUninstaller.vcxproj", "{DF008983-813F-418A-8049-3B5DD0D9EF04}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "SQInstaller", "vs\SQInstaller.vcxproj", "{DF008983-813F-418A-8049-3B5DD0D9EF05}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "HelloNina", "vs\HelloNina.vcxproj", "{DF008983-813F-418A-8049-3B5DD0D9EF06}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "SQTests", "vs\SQTests.vcxproj", "{DF008983-813F-418A-8049-3B5DD0D9EF07}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x64 = Debug|x64
+		Release|x64 = Release|x64
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{DF008983-813F-418A-8049-3B5DD0D9EF01}.Debug|x64.ActiveCfg = Debug|x64
+		{DF008983-813F-418A-8049-3B5DD0D9EF01}.Debug|x64.Build.0 = Debug|x64
+		{DF008983-813F-418A-8049-3B5DD0D9EF01}.Release|x64.ActiveCfg = Release|x64
+		{DF008983-813F-418A-8049-3B5DD0D9EF01}.Release|x64.Build.0 = Release|x64
+		{DF008983-813F-418A-8049-3B5DD0D9EF02}.Debug|x64.ActiveCfg = Debug|x64
+		{DF008983-813F-418A-8049-3B5DD0D9EF02}.Debug|x64.Build.0 = Debug|x64
+		{DF008983-813F-418A-8049-3B5DD0D9EF02}.Release|x64.ActiveCfg = Release|x64
+		{DF008983-813F-418A-8049-3B5DD0D9EF02}.Release|x64.Build.0 = Release|x64
+		{DF008983-813F-418A-8049-3B5DD0D9EF03}.Debug|x64.ActiveCfg = Debug|x64
+		{DF008983-813F-418A-8049-3B5DD0D9EF03}.Debug|x64.Build.0 = Debug|x64
+		{DF008983-813F-418A-8049-3B5DD0D9EF03}.Release|x64.ActiveCfg = Release|x64
+		{DF008983-813F-418A-8049-3B5DD0D9EF03}.Release|x64.Build.0 = Release|x64
+		{DF008983-813F-418A-8049-3B5DD0D9EF04}.Debug|x64.ActiveCfg = Debug|x64
+		{DF008983-813F-418A-8049-3B5DD0D9EF04}.Debug|x64.Build.0 = Debug|x64
+		{DF008983-813F-418A-8049-3B5DD0D9EF04}.Release|x64.ActiveCfg = Release|x64
+		{DF008983-813F-418A-8049-3B5DD0D9EF04}.Release|x64.Build.0 = Release|x64
+		{DF008983-813F-418A-8049-3B5DD0D9EF05}.Debug|x64.ActiveCfg = Debug|x64
+		{DF008983-813F-418A-8049-3B5DD0D9EF05}.Debug|x64.Build.0 = Debug|x64
+		{DF008983-813F-418A-8049-3B5DD0D9EF05}.Release|x64.ActiveCfg = Release|x64
+		{DF008983-813F-418A-8049-3B5DD0D9EF05}.Release|x64.Build.0 = Release|x64
+		{DF008983-813F-418A-8049-3B5DD0D9EF06}.Debug|x64.ActiveCfg = Debug|x64
+		{DF008983-813F-418A-8049-3B5DD0D9EF06}.Debug|x64.Build.0 = Debug|x64
+		{DF008983-813F-418A-8049-3B5DD0D9EF06}.Release|x64.ActiveCfg = Release|x64
+		{DF008983-813F-418A-8049-3B5DD0D9EF06}.Release|x64.Build.0 = Release|x64
+		{DF008983-813F-418A-8049-3B5DD0D9EF07}.Debug|x64.ActiveCfg = Debug|x64
+		{DF008983-813F-418A-8049-3B5DD0D9EF07}.Debug|x64.Build.0 = Debug|x64
+		{DF008983-813F-418A-8049-3B5DD0D9EF07}.Release|x64.ActiveCfg = Release|x64
+		{DF008983-813F-418A-8049-3B5DD0D9EF07}.Release|x64.Build.0 = Release|x64
+	EndGlobalSection
+EndGlobal
