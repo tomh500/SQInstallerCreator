@@ -10,7 +10,10 @@
     <ClCompile Include="..\src\core\Project.cpp" />
     <ClCompile Include="..\src\core\Package.cpp" />
     <ClCompile Include="..\src\builder\Builder.cpp" />
+    <ClCompile Include="..\src\builder\IconResources.cpp" />
     <ClCompile Include="..\src\runtime\Install.cpp" />
+    <ClCompile Include="..\src\runtime\Version.cpp" />
+    <ClCompile Include="..\src\runtime\Update.cpp" />
     <ClCompile Include="..\src\runtime\Shell.cpp" />
     <ClCompile Include="..\src\uninstaller\Remove.cpp" />
   </ItemGroup>

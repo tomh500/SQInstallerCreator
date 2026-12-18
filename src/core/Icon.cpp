@@ -5,8 +5,7 @@
 
 namespace sq {
 // 只使用系统内置解码器。先限制文件和图像尺寸，再按比例缩放到预览控件的物理像素。
-Icon makeIcon(const std::string& encoded, int edge) {
-    if (encoded.empty()) return {};
+std::vector<BYTE> iconPixels(const std::string& encoded, int edge, bool premultiplied) {
     Com com;
     DWORD bytes{};
     constexpr auto format = CRYPT_STRING_BASE64 | CRYPT_STRING_STRICT;
@@ -42,12 +41,17 @@ Icon makeIcon(const std::string& encoded, int edge) {
     require(SUCCEEDED(factory->CreateBitmapScaler(&scaler)) &&
             SUCCEEDED(scaler->Initialize(frame.Get(), w, h, WICBitmapInterpolationModeFant)) &&
             SUCCEEDED(factory->CreateFormatConverter(&converter)) &&
-            SUCCEEDED(converter->Initialize(scaler.Get(), GUID_WICPixelFormat32bppPBGRA,
+            SUCCEEDED(converter->Initialize(scaler.Get(), premultiplied ? GUID_WICPixelFormat32bppPBGRA : GUID_WICPixelFormat32bppBGRA,
                 WICBitmapDitherTypeNone, nullptr, 0, WICBitmapPaletteTypeCustom)), "不支持的图标像素格式");
     std::vector<BYTE> pixels(side * side * 4);
     auto offset = ((side - h) / 2 * side + (side - w) / 2) * 4;
     require(SUCCEEDED(converter->CopyPixels(nullptr, side * 4, UINT(pixels.size()) - offset,
                                           pixels.data() + offset)), "无法读取图标像素");
+    return pixels;
+}
+Icon makeIcon(const std::string& encoded, int edge) {
+    if (encoded.empty()) return {};
+    auto pixels = iconPixels(encoded, edge, true);
     BITMAPINFO info{};
     info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
     info.bmiHeader.biWidth = edge;

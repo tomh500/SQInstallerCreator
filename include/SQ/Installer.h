@@ -24,6 +24,7 @@ struct Project {
     int level = 9;
     bool desktop = false, startMenu = true, allowCustom = true, launch = false;
     bool registerApplication = true;
+    std::string agreementTitle = "用户协议";
 };
 struct Entry {
     Path relative;

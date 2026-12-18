@@ -44,8 +44,10 @@ void validateApp(const Project& p) {
     relativePath(name);
     require(name == name.filename(), "应用名称不能包含路径");
     if (!p.installFolder.empty()) relativePath(p.installFolder);
+    require(p.agreementTitle == "用户协议" || p.agreementTitle == "隐私政策",
+            "legal.agreementTitle 仅支持用户协议或隐私政策");
     require(p.licenseText.size() <= 2 * 1024 * 1024 && p.agreementText.size() <= 2 * 1024 * 1024,
-            "许可证和用户协议分别不得超过 2 MiB");
+            "每份条款不得超过 2 MiB");
     for (auto& doc : {&p.licenseText, &p.agreementText}) {
         wide(*doc);
         require(doc->empty() || doc->find_first_not_of(" \t\r\n") != doc->npos, "条款不能只包含空白字符");
@@ -69,6 +71,7 @@ Json metadata(const Project& p) {
             {"shortcuts", {{"desktop", p.desktop}, {"startMenu", p.startMenu}}},
             {"branding", {{"iconData", p.iconData}}},
             {"legal", {{"licenseText", p.licenseText}, {"agreementText", p.agreementText}}}};
+    if (p.agreementTitle != "用户协议") j["legal"]["agreementTitle"] = p.agreementTitle;
     if (!p.installFolder.empty()) j["installation"]["directory"] = "%LOCALAPPDATA%\\Programs\\" + utf8(p.installFolder);
     return j;
 }
@@ -106,7 +109,8 @@ Project parseMetadata(const Json& j) {
     fields(branding, {"iconData"});
     p.iconData = branding.value("iconData", "");
     auto legal = j.value("legal", Json::object());
-    fields(legal, {"licenseText", "agreementText"});
+    fields(legal, {"licenseText", "agreementText", "agreementTitle"});
+    p.agreementTitle = legal.value("agreementTitle", p.agreementTitle);
     p.licenseText = legal.value("licenseText", "");
     p.agreementText = legal.value("agreementText", "");
     validateApp(p);

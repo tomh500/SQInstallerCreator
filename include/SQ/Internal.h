@@ -6,6 +6,7 @@
 #include <shellapi.h>
 #include <array>
 #include <memory>
+#include <optional>
 #include <ranges>
 #include <span>
 #include <nlohmann/json.hpp>
@@ -43,6 +44,9 @@ struct CloseHandleFn { void operator()(HANDLE h) const { CloseHandle(h); } };
 using Handle = std::unique_ptr<void, CloseHandleFn>;
 struct DestroyIconFn { void operator()(HICON h) const { DestroyIcon(h); } };
 using Icon = std::unique_ptr<std::remove_pointer_t<HICON>, DestroyIconFn>;
+constexpr WORD setupIconId = 101;
+std::vector<BYTE> iconPixels(const std::string& encoded, int edge, bool premultiplied);
+void writeSetupIcons(const Path& runtime, const std::string& encoded);
 Icon makeIcon(const std::string& encoded, int edge);
 // 逐级打开目录且不共享 DELETE，持有期间阻止重命名/替换已检查的父目录。
 using Guards = std::vector<Handle>;
@@ -98,7 +102,20 @@ struct Com {
 };
 Path shortcut(const Project& p, bool desktop);
 void createLink(const Project& p, const Path& root, const Path& link);
-void registerInstall(const Manifest& manifest, const Path& root, const std::string& digest);
+struct PreviousInstall {
+    Path root;
+    Manifest manifest;
+    Json record;
+    std::string digest;
+    int comparison = 0;
+};
+Handle lockApplication(const Project& app);
+Path registeredDirectory(const Project& app);
+std::optional<PreviousInstall> findInstall(const Project& app);
+void updateInstall(const PreviousInstall& old, const Manifest& next, const Path& stage,
+                   Json& record, const Options& options, const Progress& fn);
+void registerInstall(const Manifest& manifest, const Path& root, const std::string& digest,
+                     const PreviousInstall* previous = nullptr);
 void checkRegistration(const Project& app, const Path& root, const std::string& digest);
 void unregisterInstall(const Project& app);
 }

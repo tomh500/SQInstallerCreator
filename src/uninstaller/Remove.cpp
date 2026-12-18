@@ -59,6 +59,7 @@ void scheduleCleanup(const Path& retired) {
 }
 Manifest installed() { return Record{}.manifest; }
 void uninstall(const Progress& fn) {
+    auto operation = lockApplication(installed().app);
     Record record;
     auto& [root, locks, json, m] = record;
     std::vector<Path> remove;
@@ -73,7 +74,7 @@ void uninstall(const Progress& fn) {
         if (!present(path)) continue;
         auto parent = pin(path.parent_path());
         checkPlain(path, false);
-        if (entry.relative == remover) continue;
+        if (entry.relative == remover || json["files"][i].value("preserved", false)) continue;
         if (fs::file_size(path) == entry.size && hashFile(path) == json["files"][i].at("sha256").get<std::string>())
             remove.push_back(path);
         for (auto dir = path.parent_path(); dir != root; dir = dir.parent_path()) directories.insert(dir);

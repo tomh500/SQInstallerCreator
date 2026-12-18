@@ -1,8 +1,9 @@
 #pragma once
-#include "SQ/UI.h"
+#include "SetupAppearance.h"
 
 namespace sq {
 struct LegalViewer {
+    SetupIcons icons;
     ui::Window window;
     ui::TextBox contents;
     ui::Button close;
@@ -11,6 +12,7 @@ struct LegalViewer {
           contents(window, ui::WidgetOptions{.position = {20, 20}, .size = {640, 430},
                                              .multiline = true}),
           close(window, "关闭") {
+        icons.apply(window);
         // NinaUI 已处理换行与滚动。仅设只读，保留键盘操作与复制能力。
         auto edit = static_cast<HWND>(ui::native::handle(contents));
         // 长文档通过 WM_SETTEXT 载入，避免 CreateWindowExW 初始标题的长度限制。

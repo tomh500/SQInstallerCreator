@@ -82,6 +82,8 @@ class Studio {
     ui::TextBox subfolder{window};
     ui::TextBox license{window, ui::WidgetOptions{.multiline = true}};
     ui::TextBox agreement{window, ui::WidgetOptions{.multiline = true}};
+    ui::CheckBox privacy{window, "作为隐私政策"};
+    std::string agreementTitle() const { return privacy.checked() ? "隐私政策" : "用户协议"; }
     ui::Button chooseIcon{window, "选择图片"}, clearIcon{window, "恢复默认"};
     ui::Button chooseLicense{window, "导入文本"}, chooseAgreement{window, "导入文本"};
     ui::Button clearLicense{window, "清空"}, clearAgreement{window, "清空"};
@@ -101,7 +103,7 @@ class Studio {
     std::vector<ui::Widget*> basic{&chooseExe,&chooseFolder,&chooseOut,&exe,&folder,&name,&version,
         &publisher,&id,&website,&level,&output,&start,&desktop,&registration,&launch};
     std::vector<ui::Widget*> details{&subfolder,&license,&agreement,&chooseIcon,&clearIcon,&chooseLicense,
-        &chooseAgreement,&clearLicense,&clearAgreement,&custom};
+        &chooseAgreement,&clearLicense,&clearAgreement,&custom,&privacy};
     std::vector<ui::Widget*> toolbar{&fresh,&open,&saveAs,&toggle,&advanced};
 
     void showDetails(bool value) {
@@ -141,6 +143,7 @@ class Studio {
         chooseLicense.position(396, 222).size(98, 32);
         clearLicense.position(502, 222).size(72, 32);
         agreement.position(26, 447).size(548, 130);
+        privacy.position(216, 411).size(168, 24);
         chooseAgreement.position(396, 407).size(98, 32);
         clearAgreement.position(502, 407).size(72, 32);
         start.position(26, 533).size(110, 26);
@@ -178,9 +181,9 @@ class Studio {
         c.draw_line({26, 80}, {958, 80}, line);
         if (advancedExpanded) {
             text(c, 26, 98, 540, "默认安装子目录   ·   %LOCALAPPDATA%\\Programs\\");
-            text(c, 26, 181, 325, "安装窗口图标   ·   PNG / JPG / BMP");
+            text(c, 26, 181, 325, "安装包图标   ·   PNG / JPG / BMP");
             text(c, 26, 228, 360, "软件许可证（可选）", 15, ink, true);
-            text(c, 26, 413, 360, "用户协议（可选）", 15, ink, true);
+            text(c, 26, 413, 184, agreementTitle() + "（可选）", 15, ink, true);
         } else paintBasic(c);
         c.draw_line({602, 104}, {602, 578}, line);
         if (fileView.visible()) {
@@ -204,11 +207,11 @@ class Studio {
         bool hasLicense = GetWindowTextLengthW(static_cast<HWND>(ui::native::handle(license))) > 0;
         bool hasAgreement = GetWindowTextLengthW(static_cast<HWND>(ui::native::handle(agreement))) > 0;
         if (hasLicense) text(c, 649, 404, 286, "查看软件许可证", 13, rose);
-        if (hasAgreement) text(c, 649, hasLicense ? 431 : 404, 286, "查看用户协议", 13, rose);
+        if (hasAgreement) text(c, 649, hasLicense ? 431 : 404, 286, "查看" + agreementTitle(), 13, rose);
         c.fill_rounded_rect({{649, 472}, {291, 43}}, 7, rose);
         c.font({"Microsoft YaHei UI", 15, true, ui::TextAlign::Center})
             .draw_text({{649, 472}, {291, 43}}, "立即安装", ui::colors::white);
-        if (hasLicense || hasAgreement) text(c, 649, 526, 285, "须分别阅读并接受所附条款", 12, gray);
+        if (hasLicense || hasAgreement) text(c, 649, 526, 285, "勾选同意后可安装", 12, gray);
         text(c, 649, 570, 285, "SQInstallerCreator    /    NinaUI", 12, gray);
     }
     void populate(const Project& p) {
@@ -224,6 +227,7 @@ class Studio {
         subfolder.text(utf8(p.installFolder));
         license.text(p.licenseText);
         agreement.text(p.agreementText);
+        privacy.checked(p.agreementTitle == "隐私政策");
         iconBytes = p.iconData;
         folder.text(utf8(p.source));
         exe.text(utf8(p.source / p.entry));
@@ -267,6 +271,7 @@ class Studio {
         p.iconData = iconBytes;
         p.licenseText = license.text();
         p.agreementText = agreement.text();
+        p.agreementTitle = agreementTitle();
         validateApp(p);
         return p;
     }
@@ -321,6 +326,7 @@ class Studio {
         for (auto input : {&name,&version,&publisher,&subfolder,&license,&agreement})
             input->on_change([&] { window.redraw(); });
         custom.on_change([&] { window.redraw(); });
+        privacy.on_change([&] { window.redraw(); });
         fresh.on_click([&] { populate({}); projectFile.clear(); status.text("请选择主程序"); });
         open.on_click([&] { attempt([&] { select(browse(window, Pick::project, projectFile)); }); });
         chooseExe.on_click([&] { attempt([&] { select(browse(window, Pick::program, wide(exe.text()))); }); });

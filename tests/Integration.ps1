@@ -58,7 +58,7 @@ $config.package | Add-Member -NotePropertyName exclude -NotePropertyValue @('*.p
 Add-Type -AssemblyName System.Drawing
 $config | Add-Member -NotePropertyName branding -NotePropertyValue @{ iconData='AAAA' }
 $config | Add-Member -NotePropertyName legal -NotePropertyValue @{
-    licenseText="测试许可证`n第二行"; agreementText="利用規約`r`n用户协议"
+    licenseText="测试许可证`n第二行"; agreementTitle="隐私政策"; agreementText="隐私政策`r`nプライバシー"
 }
 $config.installation | Add-Member -NotePropertyName directory -NotePropertyValue "%LOCALAPPDATA%\Programs\$id-测试"
 $config.installation.allowCustomDirectory = $false
@@ -83,6 +83,7 @@ Invoke-TestBuild
 $info = & $cli inspect $setup | ConvertFrom-Json
 Assert-Result ($info.branding.iconData -ceq $config.branding.iconData -and
     $info.legal.licenseText -ceq $config.legal.licenseText -and
+    $info.legal.agreementTitle -ceq $config.legal.agreementTitle -and
     $info.legal.agreementText -ceq $config.legal.agreementText) 'embedded image and documents'
 $locked = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) "Programs\$id-测试"
 Invoke-TestApp $setup '--silent' 2
@@ -148,19 +149,32 @@ try {
     Assert-Result (!(Test-Path "$target\缓存") -and !(Test-Path "$target\资源\debug.pdb")) 'exclusions'
     Assert-Result ((Get-FileHash "$target\资源\原始.bin").Hash -eq (Get-FileHash "$source\资源\原始.bin").Hash) 'stream'
     Invoke-TestApp "$target\主程序.exe" '--smoke'
-    Invoke-TestApp $setup "--silent --directory `"$target`"" 5
-    # 已有相同 ID 的应用。触发提交阶段失败，检查新目录回滚。
-    $second = Join-Path $work 'second'
-    $config.shortcuts.startMenu = $false
-    $setup = Join-Path $work 'dist\Second.exe'
-    $config.package.output = $setup
-    Write-TestProject
-    Invoke-TestBuild
-    Invoke-TestApp $setup "--silent --directory `"$second`"" 5
-    Assert-Result (!(Test-Path $second) -and (Test-Path $link)) 'rollback'
-    Write-Output 'PASS installation, Unicode, launch, shortcuts, HKCU, conflict rollback'
+    # 相同 ID 只允许原地更新或修复。
+    $originalVersion = $config.application.version
+    $originalHash = (Get-FileHash "$target\主程序.exe").Hash
     Set-Content "$target\资源\空.dat" 'changed'
     Set-Content "$target\用户.ini" 'custom'
+    $config.shortcuts.startMenu = $false
+    foreach ($candidate in @('0.9.0',$originalVersion,'1.1.0')) {
+        $second = Join-Path $work "second-$candidate"
+        $setup = Join-Path $work "dist\Setup-$candidate.exe"
+        $config.package.output = $setup
+        $config.application.version = $candidate
+        Write-TestProject
+        Invoke-TestBuild
+        if ($candidate -eq $originalVersion) { Remove-Item -LiteralPath "$target\主程序.exe" }
+        $expected = if ($candidate -eq '0.9.0') { 5 } else { 0 }
+        $installedVersion = if ($expected) { $originalVersion } else { $candidate }
+        Invoke-TestApp $setup "--silent --directory `"$target`" --log `"$work\existing-$candidate.log`"" $expected
+        Invoke-TestApp $setup "--silent --directory `"$second`" --log `"$work\other-$candidate.log`"" 5
+        Assert-Result (!(Test-Path $second) -and (Test-Path $link) -and
+            (Get-ItemProperty $key).DisplayVersion -eq $installedVersion -and
+            (Get-Content "$target\用户.ini") -eq 'custom' -and
+            (Get-Content "$target\资源\空.dat") -eq 'changed' -and
+            (Get-FileHash "$target\主程序.exe").Hash -eq $originalHash) "version handling for $candidate"
+        Write-Output "PASS $originalVersion -> $candidate returned $expected"
+    }
+    Write-Output 'PASS installation, Unicode, launch, shortcuts, HKCU, repair and update'
     $record = Join-Path $target '.sq-install.json'
     $original = [IO.File]::ReadAllBytes($record)
     [IO.File]::AppendAllText($record, ' ')

@@ -6,7 +6,12 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\tests\Controls.cpp" />
-    <ProjectReference Include="SQCore.vcxproj"><Project>{DF008983-813F-418A-8049-3B5DD0D9EF02}</Project></ProjectReference>
+    <ClInclude Include="..\tests\SetupPanel.h" />
+    <ProjectReference Include="HelloNina.vcxproj">
+      <Project>{DF008983-813F-418A-8049-3B5DD0D9EF06}</Project>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
   </ItemGroup>
+  <Import Project="BuilderRefs.props" />
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

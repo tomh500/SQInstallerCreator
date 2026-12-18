@@ -1,16 +1,20 @@
 #include "SQ/Internal.h"
 #include <wrl/client.h>
 #include <format>
+#include <ktmw32.h>
+#pragma comment(lib, "KtmW32.lib")
 
 namespace sq {
 namespace {
-std::wstring keyName(const Project& p) {
-    return (p.registerApplication ? L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\"
-                                  : L"Software\\SQInstallerCreator\\Installed\\") + wide(p.id);
+std::wstring keyName(const Project& p, bool visible) {
+    return (visible ? L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\"
+                    : L"Software\\SQInstallerCreator\\Installed\\") + wide(p.id);
 }
+std::wstring keyName(const Project& p) { return keyName(p, p.registerApplication); }
 struct Key {
     HKEY h{};
-    ~Key() { if (h) RegCloseKey(h); }
+    void close() { if (h) RegCloseKey(h); h = nullptr; }
+    ~Key() { close(); }
     void text(const wchar_t* name, const std::wstring& value) {
         require(RegSetValueExW(h, name, 0, REG_SZ, reinterpret_cast<const BYTE*>(value.c_str()),
                                DWORD((value.size() + 1) * sizeof(wchar_t))) == ERROR_SUCCESS, "注册表写入失败", ioError);
@@ -28,6 +32,18 @@ struct Key {
         return value;
     }
 };
+}
+Path registeredDirectory(const Project& app) {
+    Path root;
+    for (bool visible : {true, false}) {
+        Key key;
+        auto status = RegOpenKeyExW(HKEY_CURRENT_USER, keyName(app, visible).c_str(), 0, KEY_READ, &key.h);
+        if (status == ERROR_FILE_NOT_FOUND || status == ERROR_PATH_NOT_FOUND) continue;
+        require(status == ERROR_SUCCESS && root.empty(), "无法唯一识别应用安装记录", conflict);
+        root = key.read(L"InstallLocation");
+        require(!root.empty() && !key.read(L"SQManifestSHA256").empty(), "缺少安装记录", conflict);
+    }
+    return root;
 }
 Path shortcut(const Project& p, bool desktop) {
     return known(desktop ? FOLDERID_Desktop : FOLDERID_Programs) / (wide(p.name) + L".lnk");
@@ -50,14 +66,37 @@ void createLink(const Project& p, const Path& root, const Path& link) {
 void unregisterInstall(const Project& app) {
     require(RegDeleteKeyW(HKEY_CURRENT_USER, keyName(app).c_str()) == ERROR_SUCCESS, "无法移除注册表项", ioError);
 }
-void registerInstall(const Manifest& m, const Path& root, const std::string& digest) {
+void registerInstall(const Manifest& m, const Path& root, const std::string& digest,
+                     const PreviousInstall* previous) {
     auto& p = m.app;
+    Handle transaction;
     Key key;
     DWORD disposition{};
-    require(RegCreateKeyExW(HKEY_CURRENT_USER, keyName(p).c_str(), 0, nullptr, 0, KEY_WRITE, nullptr,
-                            &key.h, &disposition) == ERROR_SUCCESS, "无法创建当前用户安装记录", ioError);
-    require(disposition == REG_CREATED_NEW_KEY, "此应用 ID 已存在，请先卸载原版本", conflict);
-    try {
+    if (previous) {
+        // 只在最后提交 HKCU 变动。写任意字段失败时，关闭未提交事务即可保留旧记录。
+        const auto& old = previous->manifest.app;
+        checkRegistration(old, root, previous->digest);
+        auto raw = CreateTransaction(nullptr, nullptr, 0, 0, 0, 0, nullptr);
+        checkWin(raw != INVALID_HANDLE_VALUE, root);
+        transaction.reset(raw);
+        bool sameKey = old.registerApplication == p.registerApplication;
+        require(RegCreateKeyTransactedW(HKEY_CURRENT_USER, keyName(p).c_str(), 0, nullptr, 0,
+                    KEY_WRITE | KEY_QUERY_VALUE, nullptr, &key.h, &disposition, raw, nullptr) == ERROR_SUCCESS,
+                "无法更新当前用户安装记录", ioError);
+        require(disposition == DWORD(sameKey ? REG_OPENED_EXISTING_KEY : REG_CREATED_NEW_KEY),
+                "安装记录发生变化", conflict);
+        if (sameKey) {
+            require(key.read(L"SQManifestSHA256") == wide(previous->digest), "安装记录发生变化", conflict);
+        } else {
+            require(RegDeleteKeyTransactedW(HKEY_CURRENT_USER, keyName(old).c_str(), 0, 0, raw, nullptr)
+                    == ERROR_SUCCESS, "无法迁移安装记录", ioError);
+        }
+    } else {
+        require(RegCreateKeyExW(HKEY_CURRENT_USER, keyName(p).c_str(), 0, nullptr, 0, KEY_WRITE, nullptr,
+                                &key.h, &disposition) == ERROR_SUCCESS, "无法创建当前用户安装记录", ioError);
+        require(disposition == REG_CREATED_NEW_KEY, "此应用 ID 已存在", conflict);
+    }
+    auto write = [&] {
         key.text(L"InstallLocation", root.wstring());
         key.text(L"SQManifestSHA256", wide(digest));
         if (!p.registerApplication) return;
@@ -75,8 +114,17 @@ void registerInstall(const Manifest& m, const Path& root, const std::string& dig
         GetLocalTime(&now);
         key.text(L"InstallDate", std::format(L"{:04}{:02}{:02}", now.wYear, now.wMonth, now.wDay));
         if (!p.website.empty()) key.text(L"URLInfoAbout", wide(p.website));
+        else if (previous) {
+            auto status = RegDeleteValueW(key.h, L"URLInfoAbout");
+            require(status == ERROR_SUCCESS || status == ERROR_FILE_NOT_FOUND, "无法更新网站地址", ioError);
+        }
+    };
+    try {
+        write();
+        key.close();
+        if (transaction) checkWin(CommitTransaction(transaction.get()), root);
     } catch (...) {
-        unregisterInstall(p);
+        if (!previous) unregisterInstall(p);
         throw;
     }
 }

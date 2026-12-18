@@ -5,6 +5,7 @@
     <ClCompile Include="..\main.cpp" />
     <ClCompile Include="..\src\runtime\Setup.cpp" />
     <ClInclude Include="..\src\runtime\LegalViewer.h" />
+    <ClInclude Include="..\src\runtime\SetupAppearance.h" />
     <ProjectReference Include="SQCore.vcxproj"><Project>{DF008983-813F-418A-8049-3B5DD0D9EF02}</Project></ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

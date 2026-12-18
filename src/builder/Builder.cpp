@@ -38,8 +38,8 @@ void compress(const Manifest& m, File& out, Footer& footer, const Progress& fn) 
     }
     footer.payloadHash = hash.finish();
 }
-void assemble(const Manifest& m, const Path& temp, const Progress& fn) {
-    File stub(module().parent_path() / L"SQRuntime.exe");
+void assemble(const Manifest& m, const Path& runtime, const Path& temp, const Progress& fn) {
+    File stub(runtime);
     File out(temp, true);
     Footer footer;
     footer.manifestOffset = stub.length();
@@ -65,8 +65,21 @@ void build(const Project& p, const Progress& fn) {
     auto m = validate(p, fn);
     auto locks = pin(p.output.parent_path(), true);
     auto temp = uniquePath(p.output.parent_path());
+    auto runtime = module().parent_path() / L"SQRuntime.exe";
+    Path branded;
     try {
-        assemble(m, temp, fn);
+        // 资源编辑会重排 PE 节。只修改副本，在资源提交后重新量取模板长度，再追加包数据。
+        if (!p.iconData.empty()) {
+            Path copy = uniquePath(p.output.parent_path()).wstring() + L".exe";
+            checkWin(CopyFileW(runtime.c_str(), copy.c_str(), TRUE), copy);
+            branded = std::move(copy);
+            writeSetupIcons(branded, p.iconData);
+        }
+        assemble(m, branded.empty() ? runtime : branded, temp, fn);
+        if (!branded.empty()) {
+            checkWin(DeleteFileW(branded.c_str()), branded);
+            branded.clear();
+        }
         // 避免误覆盖用户选中的普通程序，只允许替换同 ID 的已有安装包。
         bool replace = fs::exists(p.output);
         if (replace) {
@@ -75,6 +88,10 @@ void build(const Project& p, const Progress& fn) {
         }
         report(fn, m.total, m.total, "写入安装包");
         publish(temp, p.output, replace);
-    } catch (...) { DeleteFileW(temp.c_str()); throw; }
+    } catch (...) {
+        if (!branded.empty()) DeleteFileW(branded.c_str());
+        DeleteFileW(temp.c_str());
+        throw;
+    }
 }
 }

@@ -26,66 +26,95 @@ Path chooseDirectory(ui::Window& window, const Path& initial) {
     std::unique_ptr<wchar_t, decltype(&CoTaskMemFree)> holder(selected, CoTaskMemFree);
     return selected;
 }
-int setup(const Project& p, Options options) {
+int setup(const Project& p, Options options, const PreviousInstall* previous) {
     ui::Application application;
+    const bool custom = !previous && p.allowCustom;
+    const bool blocked = previous && previous->comparison < 0;
+    const std::string mode = !previous ? "安装" : previous->comparison > 0 ? "更新" : "修复";
+    const std::string caption = blocked ? "已安装更高版本" : "立即" + mode;
+    std::string hint = "仅为当前用户安装，无需管理员权限";
+    if (previous) {
+        hint = "当前版本 " + previous->manifest.app.version;
+        hint += blocked ? "   ·   不允许降级" : previous->comparison ? "   ·   将保留个人配置" : "   ·   可修复程序文件";
+    }
     // 仅为随包提供的文档分配空间，不随高级选项的展开隐藏必选项。
     const bool hasLicense = !p.licenseText.empty(), hasAgreement = !p.agreementText.empty();
-    const int actionY = 303 + 43 * (int(hasLicense) + int(hasAgreement));
-    ui::Window window({p.name + " Setup", {596, actionY + 118}, false});
+    constexpr int top = 218, row = 42, footer = 110;
+    int actionY = top + row * (1 + int(hasLicense) + int(hasAgreement)) + 4;
+    SetupIcons icons;
+    ui::Window window({p.name + " Setup", {596, actionY + footer}, false});
+    icons.apply(window);
+    SetWindowSubclass(static_cast<HWND>(ui::native::handle(window)), setupColors, 1, 0);
     IconView icon(window, 26, 22);
     icon.set(p.iconData);
     ui::TextBox path(window, utf8(options.directory));
-    path.position(26, 147).size(p.allowCustom ? 444 : 544, 32).enabled(p.allowCustom);
+    path.position(26, 147).size(custom ? 444 : 544, 32).enabled(custom);
     ui::Button browse(window, "浏览…");
     browse.position(480, 147).size(90, 32);
-    browse.visible(p.allowCustom);
+    browse.visible(custom);
     style(browse);
     ui::Button advanced(window, "高级安装选项  +");
-    advanced.position(26, 224).size(180, 32);
+    advanced.position(26, top).size(158, 34);
     style(advanced);
     ui::CheckBox start(window, "开始菜单快捷方式"), desktop(window, "桌面快捷方式");
-    start.position(26, 262).size(210, 24).checked(options.startMenu).hide();
-    desktop.position(268, 262).size(180, 24).checked(options.desktop).hide();
-    ui::Button viewLicense(window, "查看许可证"), viewAgreement(window, "查看用户协议");
-    int agreementY = hasLicense ? 340 : 297;
-    viewLicense.position(26, 297).size(140, 32).visible(hasLicense);
-    viewAgreement.position(26, agreementY).size(140, 32).visible(hasAgreement);
+    start.position(26, top + row).size(210, 24).checked(options.startMenu);
+    desktop.position(268, top + row).size(180, 24).checked(options.desktop);
+    ui::Button viewLicense(window, "查看软件许可证"), viewAgreement(window, "查看" + p.agreementTitle);
     style(viewLicense);
     style(viewAgreement);
-    ui::CheckBox acceptLicense(window, "我已阅读并接受许可证");
-    ui::CheckBox acceptAgreement(window, "我已阅读并接受用户协议");
-    acceptLicense.position(186, 301).size(384, 24).visible(hasLicense);
-    acceptAgreement.position(186, agreementY + 4).size(384, 24).visible(hasAgreement);
+    ui::CheckBox acceptLicense(window, "我同意软件许可证");
+    ui::CheckBox acceptAgreement(window, "我同意" + p.agreementTitle);
     std::unique_ptr<LegalViewer> viewer;
     window.on_close([&] { application.quit(); });
     ui::ProgressBar bar(window);
-    bar.position(26, 269).size(544, 8).hide();
+    bar.position(26, 256).size(544, 8).hide();
     ui::Label status(window, "");
-    status.position(26, 228).size(544, 28).hide();
-    ui::Button action(window, "立即安装");
-    action.position(26, actionY).size(544, 48);
+    status.position(26, top).size(544, 28).hide();
+    ui::Button action(window, caption);
     style(action, true);
     bool expanded = false, complete = false;
-    int code = cancelled;
+    auto layout = [&](bool installing) {
+        path.size(!installing && custom ? 444 : 544, 32);
+        browse.visible(!installing && custom);
+        advanced.visible(!installing);
+        start.visible(!installing && expanded);
+        desktop.visible(!installing && expanded);
+        bar.visible(installing);
+        status.visible(installing);
+        int y = top + row + (expanded ? 32 : 0);
+        auto document = [&](bool present, ui::Button& view, ui::CheckBox& accept) {
+            view.visible(!installing && present);
+            accept.visible(!installing && present);
+            if (!present || installing) return;
+            view.position(26, y).size(158, 34);
+            accept.position(200, y + 5).size(370, 24);
+            y += row;
+        };
+        document(hasLicense, viewLicense, acceptLicense);
+        document(hasAgreement, viewAgreement, acceptAgreement);
+        actionY = installing ? 282 : y + 4;
+        action.position(26, actionY).size(544, 46);
+        window.size(596, actionY + footer);
+        window.redraw();
+    };
+    layout(false);
+    int code = blocked ? conflict : cancelled;
     Task task;
     auto accepted = [&] {
-        return (!hasLicense || acceptLicense.checked()) && (!hasAgreement || acceptAgreement.checked());
+        return !blocked && (!hasLicense || acceptLicense.checked()) && (!hasAgreement || acceptAgreement.checked());
     };
     auto updateAcceptance = [&] { action.enabled(accepted()); };
     updateAcceptance();
-    acceptLicense.enabled(false);
-    acceptAgreement.enabled(false);
     acceptLicense.on_change(updateAcceptance);
     acceptAgreement.on_change(updateAcceptance);
-    auto review = [&](const std::string& title, const std::string& body, ui::CheckBox& accept) {
+    auto review = [&](const std::string& title, const std::string& body) {
         try {
             viewer = std::make_unique<LegalViewer>(title, body);
             viewer->window.show();
-            accept.enabled(true);
         } catch (const std::exception& e) { ui::message(window, title, message(e)); }
     };
-    viewLicense.on_click([&] { review("软件许可证", p.licenseText, acceptLicense); });
-    viewAgreement.on_click([&] { review("用户协议", p.agreementText, acceptAgreement); });
+    viewLicense.on_click([&] { review("软件许可证", p.licenseText); });
+    viewAgreement.on_click([&] { review(p.agreementTitle, p.agreementText); });
     browse.on_click([&] {
         try {
             auto selected = chooseDirectory(window, Path(wide(path.text())).parent_path());
@@ -97,9 +126,8 @@ int setup(const Project& p, Options options) {
     });
     advanced.on_click([&] {
         expanded = !expanded;
-        start.visible(expanded);
-        desktop.visible(expanded);
         advanced.text(expanded ? "收起安装选项  -" : "高级安装选项  +");
+        layout(false);
     });
     action.on_click([&] {
         if (complete) {
@@ -123,18 +151,9 @@ int setup(const Project& p, Options options) {
         options.desktop = desktop.checked();
         options.startMenu = start.checked();
         path.enabled(false);
-        browse.hide();
-        advanced.hide();
-        start.hide();
-        desktop.hide();
         viewer.reset();
-        viewLicense.hide();
-        viewAgreement.hide();
-        acceptLicense.hide();
-        acceptAgreement.hide();
-        bar.show();
-        status.show();
-        action.text("取消安装");
+        layout(true);
+        action.text("取消" + mode);
         action.enabled(true);
         task.start([options](const Progress& progress) { install(options, progress); });
     });
@@ -143,7 +162,7 @@ int setup(const Project& p, Options options) {
             if (!task.poll(bar, status)) return;
             complete = true;
             code = ok;
-            status.text("安装完成");
+            status.text(mode + "完成");
             action.text("启动应用").enabled(true);
             if (p.launch) {
                 auto exe = options.directory / p.entry;
@@ -152,32 +171,23 @@ int setup(const Project& p, Options options) {
             }
         } catch (const std::exception& e) {
             code = errorCode(e);
-            action.text("重新安装").enabled(true);
-            path.enabled(p.allowCustom);
-            browse.visible(p.allowCustom);
-            bar.hide();
-            status.hide();
-            advanced.show();
-            start.visible(expanded);
-            desktop.visible(expanded);
-            viewLicense.visible(hasLicense);
-            viewAgreement.visible(hasAgreement);
-            acceptLicense.visible(hasLicense);
-            acceptAgreement.visible(hasAgreement);
+            action.text("重试" + mode).enabled(true);
+            path.enabled(custom);
+            layout(false);
             updateAcceptance();
-            if (code != cancelled) ui::message(window, "安装失败", message(e));
+            if (code != cancelled) ui::message(window, mode + "失败", message(e));
         }
     });
     window.on_paint([&](ui::Canvas& c) {
-        c.fill_rect({{0, 0}, {596, actionY + 118}}, ui::colors::white);
+        c.fill_rect({{0, 0}, {596, actionY + footer}}, ui::colors::white);
         if (p.iconData.empty()) brand(c, 26, 22);
         text(c, 105, 20, 460, p.name, 23, ink, true);
         text(c, 106, 58, 460, p.version + "   ·   x64   /   " + p.publisher, 14, gray);
         c.draw_line({26, 103}, {570, 103}, line);
         text(c, 26, 117, 300, "安装位置");
-        text(c, 26, 186, 540, "仅为当前用户安装，无需管理员权限", 13, {44, 112, 86});
-        c.draw_line({26, actionY + 67}, {570, actionY + 67}, line);
-        text(c, 26, actionY + 81, 520, "SQInstallerCreator    /    NinaUI", 13, gray);
+        text(c, 26, 186, 540, hint, 13, blocked ? rose : ui::Color{44, 112, 86});
+        c.draw_line({26, actionY + 62}, {570, actionY + 62}, line);
+        text(c, 26, actionY + 75, 520, "SQInstallerCreator    /    NinaUI", 13, gray);
     });
     window.show();
     application.run();
@@ -193,7 +203,13 @@ int app(int, char**) {
         auto args = arguments();
         silent = std::ranges::find(args, L"--silent") != args.end();
         auto p = Package(module()).manifest.app;
-        Options options{defaultDirectory(p), {}, p.desktop, p.startMenu};
+        auto previous = findInstall(p);
+        Options options{previous ? previous->root : defaultDirectory(p), {}, p.desktop, p.startMenu};
+        if (previous) {
+            const auto& links = previous->record.at("links");
+            options.desktop = links.contains("desktop");
+            options.startMenu = links.contains("startMenu");
+        }
         for (size_t i = 0; i < args.size(); ++i) {
             if (args[i] == L"--silent") continue;
             if (args[i] == L"--accept-terms" && silent) { options.acceptedTerms = true; continue; }
@@ -205,10 +221,11 @@ int app(int, char**) {
             else if (key == L"--log") options.log = fs::absolute(value).lexically_normal();
             else throw Error(invalid, "未知参数");
         }
-        require(p.allowCustom || equal(options.directory, defaultDirectory(p)), "此项目禁止更改安装路径");
+        if (previous) require(equal(options.directory, previous->root), "升级或修复须使用原安装目录", conflict);
+        else require(p.allowCustom || equal(options.directory, defaultDirectory(p)), "此项目禁止更改安装路径");
         if (!silent) {
             Com com;
-            return setup(p, options);
+            return setup(p, options, previous ? &*previous : nullptr);
         }
         install(options);
         return ok;
