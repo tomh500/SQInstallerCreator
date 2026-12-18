@@ -65,3 +65,16 @@ pwsh -NoProfile -File .\tests\Integration.ps1 -Configuration Release
 ## 开源许可
 
 项目使用 [MIT 许可证](LICENSE)。第三方依赖及许可文件见 [NOTICE](NOTICE) 和 [third_party](third_party)。发布安装器时，请保留相应版权及许可声明。打包的应用可独立配置自己的许可证与用户协议。
+
+## AI 贡献者彩蛋
+
+**本项目由 Codex 生成**，使用 tomh500 提供的 Nina.cpp 入口和 NinaUI。**CO 纯粹是为了好玩。**
+
+| 片尾名单 | 出场嘉宾 |
+| --- | --- |
+| 实际生成代码 | OpenAI Codex |
+| 特邀客串 | Claude、腾讯 WorkBuddy、GitHub Copilot、Gemini CLI、Cursor Agent |
+| 友情客串 | Qwen Code、DeepSeek、Kimi Code、豆包、通义灵码、文心快码、腾讯 CodeBuddy |
+| 加长版片尾 | Cline、Roo Code、Aider、OpenHands、Devin、Windsurf Cascade、TRAE、Kiro、Jules、OpenCode、Goose、Continue、Junie、Amazon Q Developer |
+
+客串名单仅用于这次 README 彩蛋的 `Co-authored-by` 署名。客串使用虚构的 `.invalid` 地址，不代表这些工具参与了开发、审查或为项目背书。
